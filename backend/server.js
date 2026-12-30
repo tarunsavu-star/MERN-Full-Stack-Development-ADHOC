@@ -1,13 +1,31 @@
-require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const morgan = require("morgan");
+const dotenv = require("dotenv");
 const connectDB = require("./config/db");
-const itemRoutes = require("./routes/items");
-const app = express();
+const authRoutes = require("./routes/authRoutes");
+const taskRoutes = require("./routes/taskRoutes");
+const { notFound, errorHandler } = require("./middleware/errorMiddleware");
+
+dotenv.config();
 connectDB();
-app.use(cors());
+
+const app = express();
+
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:3000", credentials: true }));
 app.use(express.json());
-app.get("/", (req, res) => res.json({ message: "ADHOC MERN API running" }));
-app.use("/api/items", itemRoutes);
+if (process.env.NODE_ENV === "development") app.use(morgan("dev"));
+
+app.get("/", (req, res) => {
+  res.json({ success: true, message: "TaskFlow Pro API is running" });
+});
+app.get("/api/health", (req, res) => res.json({ success: true, status: "OK" }));
+
+app.use("/api/auth", authRoutes);
+app.use("/api/tasks", taskRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
